@@ -1,0 +1,63 @@
+
+import os
+
+
+def load_key():
+    if os.path.exists("key.key"):
+        with open("key.key", "rb") as key_file:
+            key = key_file.read()
+    else:
+        key = Fernet.generate_key()
+        with open("key.key", "wb") as key_file:
+            key_file.write(key)
+    return key
+
+def encrypt_message(message, key):
+    return Fernet(key).encrypt(message.encode())
+
+
+def decrypt_message(encrypted_message, key):
+    return Fernet(key).decrypt(encrypted_message).decode()
+
+
+def main():
+    key = load_key()
+    diary_file = "diary.enc"
+
+    while True:
+        print("\nЭлектронный дневник")
+        print("1. Добавить запись")
+        print("2. Просмотреть все записи")
+        print("3. Выйти")
+        choice = input("Выберите действие: ")
+
+        if choice == '1':
+            entry = input("Введите запись: ")
+            encrypted_entry = encrypt_message(entry, key)
+            with open(diary_file, "ab") as f:
+                f.write(encrypted_entry + b"\n")
+            print("Запись добавлена!")
+
+        elif choice == '2':
+            if os.path.exists(diary_file):
+                print("\nВаши записи:\n")
+                with open(diary_file, "rb") as f:
+                    for line in f:
+                        line = line.strip()
+                        if line:
+                            try:
+                                decrypted = decrypt_message(line, key)
+                                print(decrypted)
+                            except Exception as e:
+                                print("Ошибка при расшифровке записи:", e)
+            else:
+                print("Записей нет.")
+        
+        elif choice == '3':
+            print("До свидания!")
+            break
+        else:
+            print("Неверный выбор, попробуйте снова.")
+
+if __name__ == "__main__":
+    main()
